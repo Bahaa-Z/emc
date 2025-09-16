@@ -1,7 +1,14 @@
 // client/src/context/AppContext.tsx
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { translations, type Language, type TranslationKey } from "@/lib/translations";
-// REMOVED: All keycloak-js imports removed per requirements
+import { getUser } from "@/auth/keycloak";
+
+export type AppUser = {
+  id: string;
+  username: string;
+  email?: string;
+  displayName?: string; // ⬅️ neu
+};
 
 export interface User {
   id?: string;

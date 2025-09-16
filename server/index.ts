@@ -1,5 +1,5 @@
 // server/index.ts
-import express from "express";
+import express, { type Request, type Response, type NextFunction } from "express";
 import cors from "cors";
 import { createServer } from "http";
 import { registerRoutes } from "./routes";
@@ -14,37 +14,33 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(
   cors({
-    origin: process.env.NODE_ENV === "development" 
-      ? [
-          "http://localhost:5173", 
-          "http://0.0.0.0:3030", 
-          "http://localhost:3030",
-          "http://127.0.0.1:3030",
-          "null" // For direct file:// access
-        ] 
-      : true,
-    credentials: false, // JWT in Authorization header, no cookies needed
-    allowedHeaders: ["Content-Type", "Authorization"], // Allow Authorization header
+    origin:  [
+            "http://localhost:5173",
+            "http://0.0.0.0:3030",
+            "http://localhost:3030",
+            "http://127.0.0.1:3030",
+                    ], 
+    credentials: false, 
+    allowedHeaders: ["Content-Type", "Authorization"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   })
 );
-// OIDC Authorization Code + PKCE - No sessions needed (JWT only)
 
-// 💥 API-Routen VOR Vite/Static mounten (NO AUTH ROUTES - Keycloak handles authentication)
-await registerRoutes(app); // deine /api/stats, /api/connectors etc.
+// API zuerst mounten
+await registerRoutes(app);
 
-// 🔎 optional: Wenn eine /api/* Route nicht gefunden wurde → 404 JSON,
-//   damit sie NICHT vom SPA-Catch-All (index.html) verschluckt wird.
-app.use("/api", (_req, res) => {
+// 404 für /api (damit der SPA-Catch-All es nicht schluckt)
+app.use("/api", (_req: Request, res: Response) => {
   res.status(404).json({ message: "API route not found" });
 });
 
-// Fehlerhandler (4-args!)
-app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+// Fehler-Handler (4-Args!)
+app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   const status = err.status || err.statusCode || 500;
   res.status(status).json({ message: err.message || "Internal Server Error" });
 });
 
-// Jetzt erst Vite/Static (Catch-All)
+// Dann Vite/Static
 if (app.get("env") === "development") {
   await setupVite(app, httpServer);
 } else {
